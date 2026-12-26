@@ -1,0 +1,32 @@
+== 文件 ==
+-rw-rw-r-- 1 feiyueve feiyueve 13738853 Dec 26 13:26 projects/2026-12-26-stone-magnet/gcode/v007-service-detail.gcode
+== 时间估算 ==
+; estimated printing time (normal mode) = 2h 15m 55s
+== 温度行 ==
+      4 M140 S0
+      1 M140 S55
+      2 M140 S60
+      2 M190 S60
+== 头部宏 ==
+; first layer extrusion width = 0.45mm
+
+;TYPE:Custom
+M220 S100 ;Reset Feedrate 
+M221 S100 ;Reset Flowrate 
+ 
+M140 S60 ;Set final bed temp  
+G28 ;Home 
+ 
+G92 E0 ;Reset Extruder 
+G1 Z2.0 F3000 ;Move Z Axis up 
+M104 S215 ;Set final nozzle temp  
+G1 X-2.0 Y20 Z0.28 F5000.0 ;Move to start position 
+M190 S60 ;Wait for bed temp to stabilize  
+M109 S215 ;Wait for nozzle temp to stabilize  
+G1 X-2.0 Y145.0 Z0.28 F1500.0 E15 ;Draw the first line 
+G1 X-1.7 Y145.0 Z0.28 F5000.0 ;Move to side a little 
+== 悬垂/桥接周长 ==
+Overhang perimeter: 0
+Bridge:            28
+== 层数 ==
+194

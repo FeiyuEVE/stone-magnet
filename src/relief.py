@@ -1,6 +1,7 @@
 """Register the moving views to the letter centres, using the original frame crops."""
 import numpy as np
 from PIL import Image
+from versions import save_note
 from scipy import ndimage as nd
 from scipy.interpolate import RBFInterpolator, PchipInterpolator
 from scipy.spatial import cKDTree
@@ -20,7 +21,7 @@ views=[
      [('8.65',[(39,434),(108,305),(175,317),(211,386),(264,283),(344,341),(345,253),(420,310),(384,182),(422,221),(445,171),(505,201),(575,184),(603,225)]),
       ('3.35',[(-32,608),(62,435),(120,483),(149,550),(224,461),(291,522),(312,451),(374,510),(381,369),(404,422),(447,368),(496,411),(571,394),(607,450)]),
       ('8.45',[(31,581),(94,463),(169,480),(197,540),(261,435),(342,493),(349,417),(419,467),(398,342),(429,384),(453,334),(506,374),(577,363),(612,398)])])]
-def video_shadows(b,rgb):
+def video_shadows(b,rgb,version):
     yy,xx=np.mgrid[360:0:-1,0:1200]/10
     dest=np.stack((xx,yy),-1)
     marks,frames=views[b]
@@ -44,7 +45,7 @@ def video_shadows(b,rgb):
         a=np.nan_to_num(np.nanmedian(samples,axis=0))
     weight=confidence((np.isfinite(samples).sum(axis=0)-1)/2)
     shade=nd.gaussian_filter(a*weight,1.6)
-    Image.fromarray(np.uint8(np.clip(128+shade*580,0,255))).save(f'notes/shadows{b}.png')
+    save_note(version,f'shadows{b}.png',Image.fromarray(np.uint8(np.clip(128+shade*580,0,255))))
     return np.clip(shade,-.14,.33)
 
 # Traces along the registered creases. Each control point sets x,y, half-width and estimated recess.

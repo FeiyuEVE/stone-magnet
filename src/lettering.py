@@ -1,9 +1,10 @@
 """Sample two historical inscriptions without changing the stroke proportions."""
 from PIL import Image
+from versions import save_note
 import numpy as np
 from scipy import ndimage as nd
 
-def lettering(side):
+def lettering(side,version):
     # Source rectangles in px, horizontal and vertical centres in mm.
     # The four carved blocks read right to left. Move the blocks, never mirror them.
     scale=32
@@ -36,7 +37,7 @@ def lettering(side):
     mask=nd.gaussian_filter(np.asarray(canvas,dtype=float),1.08)>125
     D=(nd.distance_transform_edt(mask)-nd.distance_transform_edt(~mask))/scale
     D=nd.gaussian_filter(D,1.35)+(.042 if side else .048)
-    Image.fromarray(np.uint8(np.clip(128+D*3000,0,255))).save(f'notes/brush{side}.png')
+    save_note(version,f'brush{side}.png',Image.fromarray(np.uint8(np.clip(128+D*3000,0,255))))
     def sample(x,y):
         return nd.map_coordinates(D,[(36-y)*scale-.5,x*scale-.5],order=1,mode='nearest')
     return sample

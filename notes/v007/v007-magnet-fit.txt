@@ -1,0 +1,4 @@
+truth centre -32 12 10.1 x 3.1 mm envelope vs body intersection mm3 0.0
+truth centre 32 12 10.1 x 3.1 mm envelope vs body intersection mm3 0.0
+service centre -32 12 10.1 x 3.1 mm envelope vs body intersection mm3 0.0
+service centre 32 12 10.1 x 3.1 mm envelope vs body intersection mm3 0.0

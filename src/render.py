@@ -1,9 +1,19 @@
-import bpy, mathutils
+import bpy, mathutils, sys, re
 from pathlib import Path
 folder=Path(__file__).resolve().parents[1]
+args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+if '--version' in args:
+    version=args[args.index('--version')+1]
+    if not re.fullmatch(r'v[0-9]+',version):
+        raise ValueError('Expected --version vNNN')
+else:
+    version=max((p.parent.name for p in (folder/'model').glob('v*/v*-pair.glb')
+                 if (p.parent/(p.parent.name+'-mobile.glb')).exists()),
+                key=lambda s:int(s[1:]))
+source=folder/'model'/version/(version+'-pair.glb')
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
-bpy.ops.import_scene.gltf(filepath=str(folder/'model/pair.glb'))
+bpy.ops.import_scene.gltf(filepath=str(source))
 for ob in list(sc.objects):
     if ob.type=='MESH':
         ob.scale*=1000
@@ -31,7 +41,6 @@ cam=sc.camera=bpy.context.object
 aim(cam,(0,-10,14))
 cam.data.type='ORTHO'
 cam.data.ortho_scale=142
-import sys
 if "--raking" in sys.argv:
     cam.location=(-88,-236,-58)
     aim(cam,(0,-10,14))
@@ -47,5 +56,27 @@ sc.cycles.use_denoising=False
 sc.render.resolution_x=1600
 sc.render.resolution_y=930
 sc.view_settings.look='AgX - Medium High Contrast'
-sc.render.filepath=str(folder/('notes/raking.png' if '--raking' in sys.argv else 'notes/preview.png'))
+if '--back' in args:
+    # View both flat backs in the same order, with a shallow grazing angle.
+    for ob in sc.objects:
+        if ob.type=='MESH' and ob.name!='Plane':
+            ob.matrix_world=mathutils.Matrix.Rotation(3.141592653589793,4,'Z') @ ob.matrix_world
+    for ob in sc.objects:
+        if ob.type=='MESH' and ob.name=='Plane':
+            ob.location.y=26
+    cam.location=(24,-245,105)
+    aim(cam,(0,3,14))
+kind='back' if '--back' in args else 'raking' if '--raking' in args else 'preview'
+notes=folder/'notes'/version
+notes.mkdir(parents=True,exist_ok=True)
+number=1
+while True:
+    suffix='' if number==1 else f'-{number:02d}'
+    dest=notes/f'{version}-{kind}{suffix}.png'
+    try:
+        dest.touch(exist_ok=False)
+        break
+    except FileExistsError:
+        number+=1
+sc.render.filepath=str(dest)
 bpy.ops.render.render(write_still=True)

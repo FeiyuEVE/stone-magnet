@@ -1,0 +1,42 @@
+{
+  "file": "projects/2026-12-26-stone-magnet/model/v007/v007-service.stl",
+  "nozzle": 0.4,
+  "min_wall": 0.8,
+  "faces": 669024,
+  "verts": 334514,
+  "watertight": true,
+  "winding_consistent": true,
+  "euler": 2,
+  "volume_mm3": 43944.518,
+  "area_mm2": 10249.007,
+  "extents_mm": [
+    120.0,
+    27.97,
+    23.41
+  ],
+  "body_count": 1,
+  "body_faces": [
+    669024
+  ],
+  "body_volumes_mm3": [
+    43944.518
+  ],
+  "largest_frac": 1.0,
+  "bed_contact_mm2": 2593.7,
+  "bed_faces": 2594,
+  "bed_contact_ratio": 0.7728,
+  "overhang_area_mm2": 173.06,
+  "overhang_pct": 1.69,
+  "thickness": {
+    "method": "ray",
+    "p05": 6.191,
+    "median": 20.738,
+    "pct_below": 0.33,
+    "samples": 300,
+    "no_hit": 0,
+    "per_ray_ms": null
+  },
+  "warnings": [],
+  "failures": [],
+  "verdict": "PASS"
+}

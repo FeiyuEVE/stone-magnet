@@ -2,3 +2,11 @@ __pycache__/
 *.pyc
 .tmp/
 
+
+# Local machine paths and rejected mesh exports
+/gcode/
+/notes/v006/
+/notes/v007/v007-back.png
+/notes/v007/v007-back-small.png
+/notes/v007/*-classic.*
+/notes/v007/*-slice.txt

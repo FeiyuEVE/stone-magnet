@@ -3,6 +3,9 @@ import os,numpy as np
 from scipy import ndimage as nd
 from PIL import Image
 os.chdir(Path(__file__).resolve().parents[1])
+from versions import allocate, asset, save_note
+version=allocate()
+print(f'Generating model/{version}/',flush=True)
 def photo(b):
     im=np.array(Image.open('model/'+('8.25' if b else '6.65')+'.png'),float)
     r,g,bl=im[:,:,:3].transpose(2,0,1)
@@ -21,8 +24,8 @@ def photo(b):
         v=495-.32*u-d
     a=nd.map_coordinates(ink*mask,[v,u],order=1)
     rgb=np.stack([nd.map_coordinates(c,[v,u],order=1) for c in (r,g,bl)],-1)
-    Image.fromarray(rgb.astype('uint8')).save(f'notes/ref{b}.png')
-    Image.fromarray(np.uint8(a*255)).save(f'notes/ink{b}.png')
+    save_note(version,f'ref{b}.png',Image.fromarray(rgb.astype('uint8')))
+    save_note(version,f'ink{b}.png',Image.fromarray(np.uint8(a*255)))
     return a,rgb
 import trimesh as tm
 from scipy.interpolate import PchipInterpolator
@@ -35,9 +38,9 @@ def smooth(a):
 def stone(b):
     ink,rgb=photo(b)
     from lettering import lettering,engrave
-    field=lettering(b)
+    field=lettering(b,version)
     from relief import video_shadows,gullies
-    shadows=video_shadows(b,rgb)
+    shadows=video_shadows(b,rgb,version)
     rng=np.random.default_rng(502+b)
     nx,ny=920,280
     u=np.linspace(0,1,nx+1)
@@ -95,17 +98,15 @@ def stone(b):
     r=np.roll(ring,-1)
     p=np.roll(q,-1)
     f.extend([np.stack([ring,q,p],1),np.stack([ring,p,r],1)])
-    # Strip triangulation of flat back, fans at the two short ends
-    bot=q[:nx+1]
-    top=q[nx+ny:2*nx+ny+1][::-1]
-    f.extend([np.stack([bot[1:-1],top[1:-1],bot[2:]],1),np.stack([bot[1:-1],top[:-2],top[1:-1]],1)])
-    for side,pivot in [(q[nx:nx+ny+1],top[-2]),(np.r_[q[2*nx+ny:],q[0]],bot[1])]:
-        f.append(np.stack([side[1:],side[:-1],np.full(ny,pivot)],1))
+    from pockets import pocket_back
+    v,back_faces=pocket_back(v,q)
+    f.append(back_faces)
     f=np.vstack(f)
     name=['truth','service'][b]
     v,f,gold=engrave(v,f,x.size,field)
     mesh=tm.Trimesh(v,f,process=False)
-    mesh.export('model/'+name+'.stl')
+    with asset(version,name+'.stl').open('xb') as out:
+        mesh.export(out,file_type='stl')
     print(name,mesh.extents,mesh.volume,mesh.is_watertight,mesh.is_winding_consistent,flush=True)
     for label,mask,color,metal,rough in [('slate',~gold,[96,111,124,255],.17,.52),('gold',gold,[248,157,33,255],.63,.39)]:
         part=tm.Trimesh(v,f[mask],process=False)
@@ -115,14 +116,30 @@ def stone(b):
         part.apply_scale(.001)
         scene.add_geometry(part,node_name=name+'_'+label,geom_name=name+'_'+label)
 for b in range(2):stone(b)
-scene.export('model/pair.glb',include_normals=True)
-from shapely.geometry import Polygon
-with open('model/magnetic-sheet.svg','w') as out:
-    print('<svg xmlns="http://www.w3.org/2000/svg" width="130mm" height="84mm" viewBox="0 0 130 84">',file=out)
-    for b,name in enumerate(['truth','service']):
-        m=tm.load_mesh('model/'+name+'.stl')
-        face=m.submesh([np.where(m.face_normals[:,2]<-.99999)[0]],append=True)
-        xy=face.outline().discrete[0][:,:2]
-        line=Polygon(xy).buffer(-.7).simplify(.08).exterior.coords
-        print('<polygon fill="none" stroke="black" stroke-width=".15" points="'+' '.join(f'{65-x:.3f},{39+39*b-y:.3f}' for x,y in line)+'"/>',file=out)
-    print('</svg>',file=out)
+def write_glb(name, obj):
+    with asset(version,name+'.glb').open('xb') as out:
+        out.write(obj.export(file_type='glb',include_normals=True))
+
+write_glb('pair',scene)
+# DSH uses a Z-up holder and starts looking from (1,.62,.9).
+# Orient only the dedicated phone copy, keeping the print coordinates intact.
+look=np.array([1.,.62,.9])
+look/=np.linalg.norm(look)
+right=np.cross([0,1,0],look)
+right/=np.linalg.norm(right)
+basis=np.column_stack([right,np.cross(look,right),look])
+matrix=np.eye(4)
+matrix[:3,:3]=np.array([[1,0,0],[0,0,-1],[0,1,0]]) @ basis
+matrix[:3,3]=-matrix[:3,:3] @ scene.bounds.mean(axis=0)
+scene.apply_transform(matrix)
+# The phone viewer lights pale materials strongly. Separate slate from gold.
+for part in scene.geometry.values():
+    mat=part.visual.material
+    if mat.name=='slate':
+        mat.baseColorFactor=[46,57,69,255]
+        mat.roughnessFactor=.84
+    else:
+        mat.baseColorFactor=[224,122,12,255]
+        mat.metallicFactor=.46
+        mat.roughnessFactor=.54
+write_glb('mobile',scene)
