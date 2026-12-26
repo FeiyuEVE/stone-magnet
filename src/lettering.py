@@ -11,15 +11,15 @@ def lettering(side):
         r,g,b=np.array(Image.open('model/ink/stone.jpg').convert('RGB'),float).transpose(2,0,1)
         ink=np.clip((r-g-12)/66,0,1)
         top,bottom=680,1140
-        positions=[(1360,1750,32.0,16.3),(925,1330,54.6,16.2),
-                   (490,896,77.0,16.6),(62,453,99.5,16.4)]
-        ratio=19.1/417
+        positions=[(1360,1750,33.4,13.6),(925,1330,51.5,13.7),
+                   (490,896,70.6,13.9),(62,453,91.3,12.9)]
+        ratio=15.4/417
     else:
         ink=1-np.array(Image.open('model/ink/gong.png').convert('L'),float)/255
         top,bottom=3,107
-        positions=[(25,95,25.5,15.5),(105,164,44.0,16.5),(174,228,60.6,16.3),
-                   (231,296,77.5,16.5),(300,378,95.8,16.3)]
-        ratio=20.4/94
+        positions=[(25,95,29.1,12.7),(105,164,43.5,13.6),(174,228,56.7,12.8),
+                   (231,296,71.5,13.3),(300,378,87.6,13.1)]
+        ratio=18.0/94
     canvas=Image.new('L',(120*scale,36*scale))
     for left,right,x,y in positions:
         tile=ink[top:bottom,left:right]

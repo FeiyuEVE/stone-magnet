@@ -43,10 +43,9 @@ def stone(b):
     u=np.linspace(0,1,nx+1)
     xx=120*(u-.60*np.sin(2*np.pi*u)/(2*np.pi))
     # One shared ridge, sampled along the two rectified silhouettes in opposite directions
-    knots=[0,1,3,6,10,14,18,23,28,34,38,43,47,51,55,59,64,69,73,77,82,86,91,95,99,104,110,114,117,119,120]
-    heights=[9,13,17,20,23,25.4,27.4,29.5,31.1,31.7,32.1,33.6,33.8,33.1,33.5,34.1,34.5,34.7,34.1,34.3,33.1,33,32.3,32.1,31.4,30.1,27,24.7,21,17,12]
-    H=PchipInterpolator(knots,heights)(xx)
-    for w,k in [(2,.23),(.63,.13),(.26,.06)]:
+    from landmark import skyline,rock_photo
+    H=skyline(xx)
+    for w,k in [(1.55,.095),(.54,.065),(.26,.026)]:
         H+=k*np.interp(xx,np.arange(0,121,w),np.random.default_rng(int(w*100)).normal(size=len(np.arange(0,121,w))))
     if b:H=H[::-1]
     t=np.linspace(0,1,ny+1)[:,None]
@@ -61,17 +60,24 @@ def stone(b):
     arc=y+11*t**5
     warp=noise(4,5,x,arc)*.55+noise(1.2,1.7,x,arc)*.19+noise(.45,.44,x,arc)*.067
     coarse=noise(6,7,x,arc)*.52+noise(2.7,4,x,arc)*.27
-    veins=gullies(b,x,y,warp)
+    # Register video detail to the new stone axes.
+    original=np.array([0,25.5,44,60.6,77.5,95.8,120] if b else [0,32,54.6,77,99.5,120])
+    target=np.array([0,29.1,43.5,56.7,71.5,87.6,120] if b else [0,33.4,51.5,70.6,91.3,120])
+    vx=np.interp(x,target,original)
+    vy=y*1.215
+    veins=gullies(b,vx if b else x,vy if b else y,warp)
+    photo_data=rock_photo(b,x,y,H)
     intensity=.58+.53*sat(noise(7,8,x,arc))+.32*sat(veins)
     flake=noise(.76,1.45,x+warp,arc)*.103+noise(.32,.46,x,arc)*.068+noise(.17,.21,x,arc)*.032
     detail=flake*intensity+noise(1.7,.64,x+warp,arc)*.055
-    observed=nd.map_coordinates(shadows,[360-10*y,x*10],order=1,mode='nearest')
-    detail-=observed*4.7*smooth((H-y)/4)*smooth(y/3)*smooth(np.minimum(x,120-x)/10)
+    observed=nd.map_coordinates(shadows,[360-10*vy,vx*10],order=1,mode='nearest')
+    detail+=photo_data*(.46 if b else .51)
+    detail-=observed*2.1*smooth((H-y)/4)*smooth(y/3)*smooth(np.minimum(x,120-x)/10)
     dist=field(x,y)
     D=np.interp(xx,[0,10,22,38,54,65,73,81,94,110,120],
          [14,18,21,22,21,20,17,16,16,16,13] if b else [16,21,23,22,22,21,19,18,19,17,13])
     edge=np.minimum(x,120-x)
-    dome=(1-s**3.35)**.48*(1-(1-edge/60)**9)**.49
+    dome=(1-s**4.25)**.48*(1-(1-edge/60)**10)**.46
     # The chisel runs over the rock, leaving gradual transitions near the inscription.
     recess=veins*(1-.82*smooth((dist+1.95)/2.12))
     rock=coarse*(1-.41*smooth((dist+3)/3))+detail*(1-.97*smooth((dist+2.2)/2.15))
@@ -101,11 +107,11 @@ def stone(b):
     mesh=tm.Trimesh(v,f,process=False)
     mesh.export('model/'+name+'.stl')
     print(name,mesh.extents,mesh.volume,mesh.is_watertight,mesh.is_winding_consistent,flush=True)
-    for label,mask,color,metal,rough in [('slate',~gold,[88,105,120,255],.17,.52),('gold',gold,[248,157,33,255],.63,.39)]:
+    for label,mask,color,metal,rough in [('slate',~gold,[96,111,124,255],.17,.52),('gold',gold,[248,157,33,255],.63,.39)]:
         part=tm.Trimesh(v,f[mask],process=False)
         part.remove_unreferenced_vertices()
         part.visual=tm.visual.TextureVisuals(material=PBRMaterial(name=label,baseColorFactor=color,metallicFactor=metal,roughnessFactor=rough))
-        part.apply_translation([0,21-42*b,0])
+        part.apply_translation([0,18-36*b,0])
         part.apply_scale(.001)
         scene.add_geometry(part,node_name=name+'_'+label,geom_name=name+'_'+label)
 for b in range(2):stone(b)

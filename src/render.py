@@ -26,15 +26,15 @@ for pt,power,size,color in [((-65,-65,101),190000,72,(1,.92,.82)),((70,-45,55),8
     ob.data.size=size
     ob.data.color=color
     aim(ob,(0,0,17))
-bpy.ops.object.camera_add(location=(22,-260,66))
+bpy.ops.object.camera_add(location=(9,-260,39))
 cam=sc.camera=bpy.context.object
-aim(cam,(0,-10,17))
+aim(cam,(0,-10,14))
 cam.data.type='ORTHO'
 cam.data.ortho_scale=142
 import sys
 if "--raking" in sys.argv:
     cam.location=(-88,-236,-58)
-    aim(cam,(0,-10,17))
+    aim(cam,(0,-10,14))
     cam.data.ortho_scale=144
     lamps=[o for o in sc.objects if o.type=="LIGHT"]
     for lamp,energy in zip(lamps,[54000,3300,1800]): lamp.data.energy=energy
@@ -45,7 +45,7 @@ sc.render.engine='CYCLES'
 sc.cycles.samples=24
 sc.cycles.use_denoising=False
 sc.render.resolution_x=1600
-sc.render.resolution_y=1060
+sc.render.resolution_y=930
 sc.view_settings.look='AgX - Medium High Contrast'
 sc.render.filepath=str(folder/('notes/raking.png' if '--raking' in sys.argv else 'notes/preview.png'))
 bpy.ops.render.render(write_still=True)
